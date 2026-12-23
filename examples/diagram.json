@@ -1,0 +1,11 @@
+{
+  "nodes": [
+    { "text": "Choose a service", "x": 0, "y": 0 },
+    { "text": "Review the brief", "x": 360, "y": 0 },
+    { "text": "Confirm", "x": 720, "y": 0 }
+  ],
+  "edges": [
+    { "from": 0, "to": 1 },
+    { "from": 1, "to": 2 }
+  ]
+}

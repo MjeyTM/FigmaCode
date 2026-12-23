@@ -1,0 +1,48 @@
+{
+  "name": "figmacode-local",
+  "version": "2.0.0",
+  "description": "Local-first Figma Design tools for MCP clients, terminal users and JavaScript agents",
+  "type": "module",
+  "bin": {
+    "figmacode": "./figctl",
+    "figctl": "./figctl"
+  },
+  "exports": "./client.mjs",
+  "repository": "github:MjeyTM/FigmaCode",
+  "files": [
+    "figctl",
+    "bridge.mjs",
+    "client.mjs",
+    "src/",
+    "plugin/",
+    "examples/",
+    "docs/",
+    "skills/",
+    "AGENTS.md",
+    "SECURITY.md",
+    "LICENSE"
+  ],
+  "engines": {
+    "node": ">=22.14.0"
+  },
+  "scripts": {
+    "build": "node scripts/catalog.mjs && tsc -p plugin/tsconfig.json && node scripts/build.mjs",
+    "test": "node --test test/*.test.mjs",
+    "check": "npm run build && npm test",
+    "mcp": "node figctl mcp",
+    "docs": "node scripts/docs.mjs"
+  },
+  "dependencies": {
+    "@modelcontextprotocol/sdk": "1.32.3",
+    "mcp-remote": "0.19.1",
+    "zod": "4.6.7"
+  },
+  "devDependencies": {
+    "@figma/plugin-typings": "1.143.0",
+    "@noble/hashes": "2.4.0",
+    "esbuild": "0.28.2",
+    "prettier": "3.8.1",
+    "typescript": "5.9.3"
+  },
+  "license": "GPL-3.0-only"
+}

@@ -1,0 +1,198 @@
+#!/usr/bin/env node
+import { designURL, local, manifest, root, run, setup, start, status } from './client.mjs';
+import fs from 'node:fs';
+import path from 'node:path';
+import { spawn } from 'node:child_process';
+import { once } from 'node:events';
+import { catalog, jsonSchema } from './src/catalog.mjs';
+import { diffSnapshots } from './src/files.mjs';
+import { parseArgs } from 'node:util';
+const help = `FigmaCode  ·  MCP and CLI for Figma Design and FigJam
+
+  doctor | setup | start | status | stop
+  open <Figma design URL>
+  info | styles
+  tree [id] [--depth 2]
+  get <id> | find <name> [--type FRAME]
+  page <id> | select [ids...]
+  create <type> '<properties JSON>' [--parent id] [--component id]
+  update <id> '<properties JSON>'
+  batch <steps.json or ->
+  export <id> <file.png|svg|jpg|pdf> [--scale 1]
+  commands | schema <operation> | call <operation> '<JSON or ->'
+  validate <steps.json or -> | diff <before.json> <after.json>
+  mcp [--write] [--allow-delete] [--cloud] [--session ID]
+
+Use --session <id> or FIGMA_SESSION to target a specific plugin session.
+Run figctl start and import the printed manifest into Figma once. Run the
+FigmaCode plugin in a design before issuing layer commands.`;
+const mac = process.platform === 'darwin';
+const app = mac ? '/Applications/Figma.app' : '/usr/bin/figma-linux';
+function required(value, label) {
+  if (!value) throw Error('Missing ' + label + '. Run figctl help.');
+  return value;
+}
+function parseJSON(text) {
+  try {
+    return JSON.parse(text);
+  } catch {
+    throw Error('Invalid JSON. Run figctl help.');
+  }
+}
+async function main() {
+  const {
+    values: v,
+    positionals: [cmd, ...args],
+  } = parseArgs({
+    allowPositionals: true,
+    options: {
+      ...Object.fromEntries(
+        ['session', 'depth', 'type', 'scale', 'parent', 'component'].map((k) => [
+          k,
+          { type: 'string' },
+        ]),
+      ),
+      help: { type: 'boolean', short: 'h' },
+      write: { type: 'boolean' },
+      'allow-delete': { type: 'boolean' },
+      cloud: { type: 'boolean' },
+    },
+  });
+  if (!cmd || cmd === 'help' || v.help) return help;
+  const [a, b] = args;
+  const call = (command) => run(command, v.session);
+  const input = (file) =>
+    parseJSON(fs.readFileSync(file === '-' ? 0 : required(file, 'JSON file'), 'utf8'));
+  switch (cmd) {
+    case 'mcp': {
+      const { serve } = await import('./src/mcp.mjs');
+      await serve({
+        write: !!v.write,
+        allowDelete: !!v['allow-delete'],
+        cloud: !!v.cloud,
+        pin: v.session || process.env.FIGMA_SESSION,
+      });
+      return;
+    }
+    case 'commands':
+      return [...catalog.values()].map(({ op, description, mode }) => ({ op, description, mode }));
+    case 'schema': {
+      const tool = catalog.get(a);
+      if (!tool) throw Error('Unknown operation');
+      return jsonSchema(tool.schema);
+    }
+    case 'validate':
+      return call({ op: 'validate', steps: input(a) });
+    case 'diff':
+      return diffSnapshots(input(a), input(b));
+    case 'call': {
+      const args = b === '-' ? input('-') : parseJSON(b || '{}');
+      if (!args || Array.isArray(args) || typeof args !== 'object' || Object.hasOwn(args, 'op'))
+        throw Error('Expected object without op');
+      return call({ ...args, op: a });
+    }
+    case 'doctor': {
+      const installed = fs.existsSync(app);
+      const processes = !fs.existsSync('/proc')
+        ? []
+        : fs.readdirSync('/proc').filter(
+            (p) =>
+              /^\d+$/.test(p) &&
+              (() => {
+                try {
+                  return installed && fs.readlinkSync('/proc/' + p + '/exe') === fs.realpathSync(app);
+                } catch {
+                  return false;
+                }
+              })(),
+          );
+      return {
+        node: process.version,
+        app: installed ? fs.realpathSync(app) : null,
+        appRunning: mac ? null : processes.length > 0,
+        manifest,
+        configured: fs.existsSync(manifest),
+        bridge: await status(),
+      };
+    }
+    case 'setup':
+      setup();
+      return { manifest };
+    case 'start':
+      return start();
+    case 'status':
+      return status();
+    case 'stop':
+      return (await status()).running ? local('/stop') : { running: false };
+    case 'open': {
+      const url = designURL(required(a, 'design URL'));
+      const child = spawn(mac ? '/usr/bin/open' : app, mac ? ['-a', 'Figma', url] : [url], {
+        detached: true,
+        stdio: 'ignore',
+      });
+      await once(child, 'spawn');
+      child.unref();
+      return { sentTo: app, url };
+    }
+    case 'info':
+    case 'styles':
+      return call({ op: cmd });
+    case 'tree':
+      return call({ op: cmd, id: a, depth: Number(v.depth || 2) });
+    case 'page':
+    case 'get':
+      return call({ op: cmd, id: required(a, 'ID') });
+    case 'select':
+      return call({ op: cmd, ids: args });
+    case 'find':
+      return call({ op: cmd, query: required(a, 'name'), type: v.type?.toUpperCase() });
+    case 'create':
+      return call({
+        op: cmd,
+        type: required(a, 'node type').toUpperCase(),
+        props: parseJSON(required(b, 'properties')),
+        parent: v.parent,
+        component: v.component,
+      });
+    case 'update':
+      return call({
+        op: cmd,
+        id: required(a, 'layer ID'),
+        props: parseJSON(required(b, 'properties')),
+      });
+    case 'batch':
+      return call({
+        op: cmd,
+        steps: parseJSON(fs.readFileSync(a === '-' ? 0 : required(a, 'steps file'), 'utf8')),
+      });
+
+    case 'export': {
+      const format = path
+        .extname(required(b, 'output path'))
+        .slice(1)
+        .toUpperCase()
+        .replace(/^JPEG$/, 'JPG');
+      if (!['SVG', 'PDF', 'PNG', 'JPG'].includes(format)) throw Error('Use .svg, .pdf, .png or .jpg');
+      if (fs.existsSync(b)) throw Error('Choose a new file name');
+      const data = await call({
+        op: cmd,
+        id: required(a, 'layer ID'),
+        format,
+        scale: Number(v.scale || 1),
+      });
+      const image = Buffer.from(data.base64, 'base64');
+      fs.writeFileSync(b, image, { flag: 'wx' });
+      return { output: path.resolve(b), bytes: image.length };
+    }
+    default:
+      throw Error('Unknown command. Run figctl help.');
+  }
+}
+try {
+  const result = await main();
+  if (result !== undefined)
+    console.log(typeof result === 'string' ? result : JSON.stringify(result, null, 2));
+} catch (error) {
+  console.error(error.message);
+  process.exitCode = 1;
+}

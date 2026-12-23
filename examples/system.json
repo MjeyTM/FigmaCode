@@ -1,0 +1,54 @@
+[
+  { "op": "create_collection", "name": "Product", "mode": "Light", "as": "theme" },
+  {
+    "op": "create_variable",
+    "kind": "COLOR",
+    "name": "Action / Primary",
+    "collection": "$theme",
+    "value": "#5C45DA",
+    "as": "brand"
+  },
+  {
+    "op": "create_style",
+    "kind": "TEXT",
+    "name": "Action / Label",
+    "font": { "family": "Inter", "style": "Medium" },
+    "fontSize": 14,
+    "as": "font"
+  },
+  {
+    "op": "create",
+    "type": "COMPONENT",
+    "as": "button",
+    "props": {
+      "name": "Button / Primary",
+      "x": 40,
+      "y": 40,
+      "width": 168,
+      "height": 48,
+      "layout": "HORIZONTAL",
+      "primary": "CENTER",
+      "counter": "CENTER",
+      "padding": 12,
+      "radius": 12,
+      "fill": "#5C45DA"
+    }
+  },
+  { "op": "bind_variable", "id": "$button", "field": "fill", "variable": "$brand" },
+  {
+    "op": "create",
+    "type": "TEXT",
+    "parent": "$button",
+    "as": "label",
+    "props": { "name": "Label", "text": "Continue", "fill": "#FFFFFF" }
+  },
+  { "op": "apply_style", "id": "$label", "style": "$font" },
+  {
+    "op": "create",
+    "type": "INSTANCE",
+    "component": "$button",
+    "as": "placed",
+    "props": { "x": 232, "y": 40 }
+  },
+  { "op": "select", "ids": ["$button", "$placed"] }
+]

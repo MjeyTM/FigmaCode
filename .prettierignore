@@ -1,0 +1,5 @@
+plugin/main.js
+plugin/ui.html
+plugin/catalog.ts
+docs/COMMANDS.md
+package-lock.json

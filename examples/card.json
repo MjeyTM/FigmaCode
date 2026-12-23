@@ -1,0 +1,43 @@
+[
+  {
+    "op": "create",
+    "type": "COMPONENT",
+    "as": "card",
+    "props": {
+      "name": "Metric card",
+      "width": 352,
+      "height": 186,
+      "radius": 22,
+      "fill": "#F6F4FF",
+      "x": 0,
+      "y": 0
+    }
+  },
+  {
+    "op": "create",
+    "type": "TEXT",
+    "parent": "$card",
+    "props": {
+      "name": "Label",
+      "text": "Qualified leads",
+      "fontSize": 16,
+      "fill": "#65636E",
+      "x": 24,
+      "y": 24
+    }
+  },
+  {
+    "op": "create",
+    "type": "TEXT",
+    "parent": "$card",
+    "props": { "name": "Value", "text": "+38%", "fontSize": 64, "fill": "#6635F5", "x": 24, "y": 66 }
+  },
+  {
+    "op": "create",
+    "type": "INSTANCE",
+    "component": "$card",
+    "as": "copy",
+    "props": { "name": "Lead growth", "x": 392, "y": 0 }
+  },
+  { "op": "select", "ids": ["$card", "$copy"] }
+]

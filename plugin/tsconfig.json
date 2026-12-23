@@ -1,0 +1,13 @@
+{
+  "compilerOptions": {
+    "target": "es2017",
+    "module": "none",
+    "lib": ["es2017"],
+    "strict": true,
+    "skipLibCheck": true,
+    "noEmitOnError": true,
+    "types": ["@figma/plugin-typings"],
+    "outFile": "main.js"
+  },
+  "files": ["catalog.ts", "commands.ts", "features.ts"]
+}

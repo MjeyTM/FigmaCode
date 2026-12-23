@@ -1,0 +1,167 @@
+<!doctype html>
+<meta charset="utf-8">
+<style>
+*{box-sizing:border-box}
+:root{color-scheme:light dark}
+body{margin:0;overflow:hidden;font:11px/16px Inter,system-ui,sans-serif;background:var(--figma-color-bg,#fff);color:var(--figma-color-text,#222)}
+button{font:inherit;color:inherit;cursor:pointer;background:transparent;border:0;border-radius:6px;display:flex;align-items:center;justify-content:center;padding:0}
+button:hover{background:var(--figma-color-bg-hover,#8882)}
+button:focus-visible{outline:2px solid var(--figma-color-border-selected,#568bed);outline-offset:-2px}
+#toggle{width:100%;height:36px;padding:0 12px;gap:8px;font-weight:550;border-radius:0}
+i{border-radius:50%;width:7px;height:7px;flex-shrink:0;background:#df9517}
+[data-state=online] i{background:var(--figma-color-icon-success,#179c62)}
+[data-state=busy] i{background:#a282ff}
+#state,#file{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#toggle svg{margin-left:auto;flex-shrink:0}
+#toggle[aria-expanded=true] svg{transform:rotate(180deg)}
+#details{padding:0 12px}
+#file{margin:2px 0;color:var(--figma-color-text-secondary,#797979)}
+code{font:10px/16px ui-monospace,monospace;color:var(--figma-color-text-secondary,#797979)}
+footer{margin-top:12px;padding-top:10px;display:flex;justify-content:space-between;align-items:center;border-top:1px solid var(--figma-color-border,#8884)}
+nav{display:flex;gap:3px}
+nav button{width:24px;height:28px}
+nav button[aria-pressed=true]{background:var(--figma-color-bg-selected,#e7eeff);color:var(--figma-color-text-selected,#125bc2)}
+#stop{border:1px solid var(--figma-color-border-strong,#8887);height:28px;padding:0 10px}
+[data-locked=true] #state::after{content:" · Locked";font-weight:400}
+#lock{padding:0 6px}
+#lock[aria-pressed=true]{color:var(--figma-color-text-selected,#125bc2)}
+</style>
+<button id="toggle" aria-expanded="false" aria-controls="details" aria-label="Show connection details" title="Show connection details">
+  <i aria-hidden="true"></i><span id="state" role="status">Connecting…</span>
+  <svg width="14" height="14" viewBox="0 0 16 16" aria-hidden="true"><path d="m4 10 4-4 4 4" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>
+</button>
+<section id="details" hidden>
+  <p id="file"></p>
+  <code id="session"></code>
+  <footer>
+    <nav id="corners" aria-label="Widget corner"></nav>
+    <button id="lock" aria-pressed="false" title="Toggle read-only mode">Lock</button><button id="stop">Disconnect</button>
+  </footer>
+</section>
+<script>
+/* @noble/hashes
+The MIT License (MIT)
+
+Copyright (c) 2022 Paul Miller (https://paulmillr.com)
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the “Software”), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in
+all copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED “AS IS”, WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN
+THE SOFTWARE.
+*/
+var FigAuth=(()=>{var E=Object.defineProperty;var N=Object.getOwnPropertyDescriptor;var W=Object.getOwnPropertyNames;var X=Object.prototype.hasOwnProperty;var K=(e,t)=>{for(var n in t)E(e,n,{get:t[n],enumerable:!0})},P=(e,t,n,o)=>{if(t&&typeof t=="object"||typeof t=="function")for(let r of W(t))!X.call(e,r)&&r!==n&&E(e,r,{get:()=>t[r],enumerable:!(o=N(t,r))||o.enumerable});return e};var J=e=>P(E({},"__esModule",{value:!0}),e);var V={};K(V,{signBytes:()=>v});function F(e){return e instanceof Uint8Array||ArrayBuffer.isView(e)&&e.constructor.name==="Uint8Array"&&"BYTES_PER_ELEMENT"in e&&e.BYTES_PER_ELEMENT===1}var B=e=>e?`"${e}" `:"";function U(e,t=""){if(typeof e!="number")throw new TypeError(B(t)+"expected number, got "+typeof e);if(!Number.isSafeInteger(e)||e<0)throw new RangeError(B(t)+"expected integer >= 0, got "+e);return e}function y(e,t,n=""){if(F(e)&&(t===void 0||e.length===t))return e;t!==void 0&&U(t,"length");let o=F(e),r=t!==void 0?` of length ${t}`:"",s=o?`length=${e.length}`:`type=${typeof e}`,i=B(n)+"expected Uint8Array"+r+", got "+s;throw o?new RangeError(i):new TypeError(i)}function C(e){if(typeof e!="function"||typeof e.create!="function")throw new TypeError("expected hash wrapped by utils.createHasher");if(U(e.outputLen),U(e.blockLen),e.outputLen<1||e.blockLen<1)throw new Error("hash blockLen / outputLen must be >= 1")}var Y=(e,t)=>{if(e===null||typeof e!="object"||Array.isArray(e))throw new TypeError((t==="object"?"":`"${t}" `)+"expected object, got type="+typeof e)},O=(e,t)=>{Y(e,t);let n=Object.getPrototypeOf(e);if(n!==Object.prototype&&n!==null)throw new TypeError(`"${t}" expected plain object`);if(Object.hasOwn(e,"__proto__"))throw new TypeError(`"${t}.__proto__" is not allowed`)};function l(e,t=!0){if(e.destroyed)throw new Error("hash was destroyed");if(t&&e.finished)throw new Error("digest() was already called")}function w(e,t){y(e,void 0,"output");let n=t.outputLen;if(!(e.length>=n))throw new RangeError('"output" expected length >= '+n)}function g(...e){for(let t=0;t<e.length;t++)e[t].fill(0)}function H(e){return new DataView(e.buffer,e.byteOffset,e.byteLength)}function x(e,t){return e<<32-t|e>>>t}function z(e,t,n="opts"){return O(e,"defaults"),t!==void 0&&O(t,n),Object.assign(Object.create(null),e,t)}function D(e,t={}){if(typeof e!="function")throw new TypeError('"hashCons" expected function, got type='+typeof e);t=z({},t,"info");let n=(r,s)=>e(s).update(r).digest(),o=e(void 0);return n.outputLen=o.outputLen,n.blockLen=o.blockLen,n.canXOF=o.canXOF,n.create=r=>e(r),Object.assign(n,t),Object.freeze(n)}var j=e=>({oid:Uint8Array.from([6,9,96,134,72,1,101,3,4,2,e])});var m=class{oHash;iHash;blockLen;outputLen;canXOF=!1;finished=!1;destroyed=!1;constructor(t,n){if(C(t),y(n,void 0,"key"),this.iHash=t.create(),typeof this.iHash.update!="function")throw new Error("expected Hash instance");this.blockLen=this.iHash.blockLen,this.outputLen=this.iHash.outputLen;let o=this.blockLen,r=new Uint8Array(o);r.set(n.length>o?t.create().update(n).digest():n);for(let s=0;s<r.length;s++)r[s]^=54;this.iHash.update(r),this.oHash=t.create();for(let s=0;s<r.length;s++)r[s]^=106;this.oHash.update(r),g(r)}update(t){return l(this),this.iHash.update(t),this}digestInto(t){l(this),w(t,this),this.finished=!0;let n=t.subarray(0,this.outputLen);this.iHash.digestInto(n),this.oHash.update(n),this.oHash.digestInto(n),this.destroy()}digest(){let t=new Uint8Array(this.oHash.outputLen);return this.digestInto(t),t}_cloneInto(t){t||=Object.create(Object.getPrototypeOf(this),{});let{oHash:n,iHash:o,finished:r,destroyed:s,blockLen:i,outputLen:c,canXOF:f}=this;return t=t,t.finished=r,t.destroyed=s,t.blockLen=i,t.outputLen=c,t.canXOF=f,t.oHash=n._cloneInto(t.oHash),t.iHash=o._cloneInto(t.iHash),t}clone(){return this._cloneInto()}destroy(){this.destroyed=!0,this.oHash.destroy(),this.iHash.destroy()}},k=(()=>{let e=((t,n,o)=>new m(t,n).update(o).digest());return e.create=(t,n)=>new m(t,n),e})();var q=e=>e/2**32|0,Q=e=>e>>>0;function G(e,t,n,o){let r=q(n),s=Q(n);e.setUint32(t,o?s:r,o),e.setUint32(t+4,o?r:s,o)}function I(e,t,n){return e&t^~e&n}function $(e,t,n){return e&t^e&n^t&n}var A=class{blockLen;outputLen;canXOF=!1;padOffset;isLE;buffer;view;finished=!1;length=0;pos=0;destroyed=!1;constructor(t,n,o,r){this.blockLen=t,this.outputLen=n,this.padOffset=o,this.isLE=r,this.buffer=new Uint8Array(t),this.view=H(this.buffer)}update(t){l(this),y(t);let{view:n,buffer:o,blockLen:r}=this,s=t.length,i=!1;for(let c=0;c<s;){let f=Math.min(r-this.pos,s-c);if(f===r){let h=H(t);for(;r<=s-c;c+=r)this.process(h,c);i=!0;continue}o.set(c===0&&f===s?t:t.subarray(c,c+f),this.pos),this.pos+=f,c+=f,this.pos===r&&(this.process(n,0),this.pos=0,i=!0)}return this.length+=t.length,i&&this.roundClean(),this}digestInto(t){l(this),w(t,this),this.finished=!0;let{buffer:n,view:o,blockLen:r,isLE:s}=this,{pos:i}=this;n[i++]=128,n.fill(0,i),this.padOffset>r-i&&(this.process(o,0),n.fill(0)),G(o,r-8,this.length*8,s),this.process(o,0),this.roundClean();let c=t===n?o:H(t),f=this.outputLen,h=f/4,d=this.get();if(f%4||h>d.length)throw new Error("invalid outputLen");for(let a=0;a<h;a++)c.setUint32(4*a,d[a],s)}digest(){let{buffer:t,outputLen:n}=this;this.digestInto(t);let o=t.slice(0,n);return this.destroy(),o}_cloneIntoMeta(t){let{buffer:n,length:o,finished:r,destroyed:s,pos:i}=this;return t.destroyed=s,t.finished=r,t.length=o,t.pos=i,i&&t.buffer.set(n),t}clone(){return this._cloneInto()}},M=Uint32Array.from([1779033703,3144134277,1013904242,2773480762,1359893119,2600822924,528734635,1541459225]);var Z=Uint32Array.from([1116352408,1899447441,3049323471,3921009573,961987163,1508970993,2453635748,2870763221,3624381080,310598401,607225278,1426881987,1925078388,2162078206,2614888103,3248222580,3835390401,4022224774,264347078,604807628,770255983,1249150122,1555081692,1996064986,2554220882,2821834349,2952996808,3210313671,3336571891,3584528711,113926993,338241895,666307205,773529912,1294757372,1396182291,1695183700,1986661051,2177026350,2456956037,2730485921,2820302411,3259730800,3345764771,3516065817,3600352804,4094571909,275423344,430227734,506948616,659060556,883997877,958139571,1322822218,1537002063,1747873779,1955562222,2024104815,2227730452,2361852424,2428436474,2756734187,3204031479,3329325298]),u=new Uint32Array(64),S=class extends A{A=0;B=0;C=0;D=0;E=0;F=0;G=0;H=0;constructor(t,n){super(64,t,8,!1),this.A=n[0]|0,this.B=n[1]|0,this.C=n[2]|0,this.D=n[3]|0,this.E=n[4]|0,this.F=n[5]|0,this.G=n[6]|0,this.H=n[7]|0}get(){let{A:t,B:n,C:o,D:r,E:s,F:i,G:c,H:f}=this;return[t,n,o,r,s,i,c,f]}set(t,n,o,r,s,i,c,f){this.A=t|0,this.B=n|0,this.C=o|0,this.D=r|0,this.E=s|0,this.F=i|0,this.G=c|0,this.H=f|0}_cloneInto(t){return(t||=new this.constructor).set(...this.get()),this._cloneIntoMeta(t)}process(t,n){for(let a=0;a<16;a++,n+=4)u[a]=t.getUint32(n,!1);for(let a=16;a<64;a++){let p=u[a-15],b=u[a-2],T=x(p,7)^x(p,18)^p>>>3,L=x(b,17)^x(b,19)^b>>>10;u[a]=L+u[a-7]+T+u[a-16]|0}let{A:o,B:r,C:s,D:i,E:c,F:f,G:h,H:d}=this;for(let a=0;a<64;a++){let p=x(c,6)^x(c,11)^x(c,25),b=d+p+I(c,f,h)+Z[a]+u[a]|0,L=(x(o,2)^x(o,13)^x(o,22))+$(o,r,s)|0;d=h,h=f,f=c,c=i+b|0,i=s,s=r,r=o,o=b+L|0}o=o+this.A|0,r=r+this.B|0,s=s+this.C|0,i=i+this.D|0,c=c+this.E|0,f=f+this.F|0,h=h+this.G|0,d=d+this.H|0,this.set(o,r,s,i,c,f,h,d)}roundClean(){g(u)}destroy(){this.destroyed=!0,this.set(0,0,0,0,0,0,0,0),g(this.buffer)}},_=class extends S{constructor(){super(32,M)}};var R=D(()=>new _,j(1));var v=(e,t)=>k(R,e,t);return J(V);})();</script>
+<script>
+const $=id=>document.getElementById(id);
+const send=pluginMessage=>parent.postMessage({pluginMessage},'*');
+const hex=bytes=>Array.from(new Uint8Array(bytes),n=>n.toString(16).padStart(2,'0')).join('');
+const random=()=>hex(crypto.getRandomValues(new Uint8Array(16)));
+const session=random().slice(0,12);
+$('session').textContent='Session '+session;
+$('stop').onclick=()=>send({kind:'close'});
+$('lock').onclick=()=>panel('lock');
+const panel=(action,corner)=>send({kind:'panel',session,action,corner});
+$('toggle').onclick=()=>panel('toggle');
+for(const [id,title,angle] of [['tl','Top left',0],['tr','Top right',90],['bl','Bottom left',270],['br','Bottom right',180]]){
+  const btn=document.createElement('button');
+  btn.title=title;
+  btn.setAttribute('aria-label',title);
+  btn.dataset.corner=id;
+  btn.onclick=()=>panel('corner',id);
+  btn.innerHTML='<svg width="16" height="16" viewBox="0 0 16 16" fill="none" aria-hidden="true"><rect x="1.5" y="2.5" width="13" height="11" rx="2" stroke="currentColor" opacity=".62"/><rect transform="rotate('+angle+' 8 8)" x="3.5" y="4.5" width="5" height="4" rx=".8" fill="currentColor"/></svg>';
+  $('corners').appendChild(btn);
+}
+function displayPanel(msg){
+  $('lock').textContent=msg.locked?'Unlock':'Lock';
+  $('lock').setAttribute('aria-pressed',String(msg.locked));
+  document.body.dataset.locked=String(msg.locked);
+  $('details').hidden=!msg.expanded;
+  $('toggle').setAttribute('aria-expanded',String(msg.expanded));
+  $('toggle').title=msg.expanded?'Collapse connection details':'Show connection details';
+  $('toggle').setAttribute('aria-label',$('toggle').title);
+  for(const btn of $('corners').children)btn.setAttribute('aria-pressed',String(btn.dataset.corner===msg.corner));
+}
+function showState(state,text) {
+  document.body.dataset.state=state;
+  $('state').textContent=text;
+  $('state').title=text;
+}
+const encode=s=>new TextEncoder().encode(s);
+let key,doc,active,ready=false,jobId;
+async function sign(text) {return hex(FigAuth.signBytes(key,encode(text)))}
+async function request(path,data) {
+  const nonce=random(),body=JSON.stringify({session,issued:Date.now(),...data});
+  const proof=await sign(path+'|'+nonce+'|'+body);
+  const controller=new AbortController(),timer=setTimeout(()=>controller.abort(),30000);
+  try{
+    const res=await fetch('http://localhost:39487'+path,{
+      method:'POST',credentials:'omit',cache:'no-store',redirect:'error',signal:controller.signal,
+      headers:{'Content-Type':'text/plain','X-Nonce':nonce,'X-Proof':proof},body
+    });
+    if(!res.ok)throw Error('Local bridge rejected the request');
+    const text=await res.text();
+    if(res.headers.get('X-Reply')!==await sign('reply|'+nonce+'|'+text))throw Error('Invalid response');
+    return JSON.parse(text);
+  }finally{clearTimeout(timer)}
+}
+async function poll(){
+  try{
+    if(active) {
+      await request('/reply',active);
+      active=null;
+      showState('online','Connected');
+    }
+    const job=await request('/poll',{doc});
+    showState('online','Connected');
+    if(job.id){
+      jobId=job.id;
+      showState('busy','Running '+job.command.op);
+      send({kind:'job',session,...job});
+      return;
+    }
+    setTimeout(poll,0);
+  }catch(e){
+    showState('offline',active?'Reconnecting…':String(e.message).slice(0,40));
+    setTimeout(poll,1600);
+  }
+}
+function askEditor(){
+  if(ready)return;
+  showState('offline','Waiting for editor');
+  send({kind:'ready',session});
+  setTimeout(askEditor,1200);
+}
+window.addEventListener('message',async event=>{
+  const msg=event.data && event.data.pluginMessage;
+  if(!msg || msg.session!==session)return;
+  if(msg.kind==='panel'){if(msg.doc)doc=msg.doc;displayPanel(msg);return;}
+  if(msg.kind==='error'){showState('offline',msg.error);return;}
+  if(msg.doc){doc=msg.doc;$('file').textContent=doc.name+' / '+doc.page;}
+  if(msg.kind==='ready'&&!ready){
+    ready=true;
+    setInterval(()=>panel('viewport'),1500);
+    showState('offline','Contacting localhost');
+    try{
+      key=encode('__LOCAL_KEY__');
+      poll();
+    }catch(e){showState('offline',String(e.message).slice(0,40))}
+  }else if(msg.kind==='result' && jobId && msg.id===jobId){
+    jobId=undefined;
+    active={id:msg.id,result:msg.result};
+    poll();
+  }
+});
+askEditor();
+</script>

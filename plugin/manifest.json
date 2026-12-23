@@ -1,0 +1,10 @@
+{
+  "name": "FigmaCode",
+  "id": "1572903653491008172",
+  "api": "1.0.0",
+  "editorType": ["figma", "figjam"],
+  "documentAccess": "dynamic-page",
+  "main": "main.js",
+  "ui": "ui.html",
+  "networkAccess": { "allowedDomains": ["none"], "devAllowedDomains": ["http://localhost:39487"] }
+}
